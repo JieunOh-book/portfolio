@@ -1,0 +1,982 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>매듭 먹는 새</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+  /* 글꼴: 제목은 페어 큰부리새, 나머지는 을유1945 (책에 쓰인 글자만 담아 가볍게) */
+  @font-face { font-family: "PearToucan"; src: url("fonts/PearToucan-Bold-title.woff2") format("woff2"); font-weight: 700; font-display: swap; }
+  @font-face { font-family: "Eulyoo1945"; src: url("fonts/Eulyoo1945-Regular-sub.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+  /* 레이아웃: 화면 가운데 책 한 권, 위에 제목, 아래에 넘김 버튼 */
+  :root {
+    --bg: #e9ebe8;        /* 배경 (책 속 회청색 종이 톤) */
+    --ink: #262a29;       /* 글자 */
+    --sub: #6c7471;       /* 보조 글자 */
+    --btn: #ffffff;       /* 버튼 */
+    --shadow: rgba(30, 40, 38, .18);
+    --cover: #9fe0d6;     /* 임시 표지 바탕 (뒷면지 민트) */
+    --cover-ink: #1f3a36;
+    --serif: "Eulyoo1945", "Nanum Myeongjo", "AppleMyungjo", serif;
+    --title: "PearToucan", "Eulyoo1945", serif;
+  }
+  /* 전시용은 종이 배경에 맞춰 늘 밝은 화면으로 둬요 */
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; }
+  html { scrollbar-gutter: stable; overflow-x: hidden; }
+  html, body { min-height: 100%; }
+  body {
+    margin: 0;
+    background: #f1f0ee;
+    color: var(--ink);
+    font-family: var(--serif);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;   /* 화면 세로 가운데 */
+    overflow: clip;            /* 넘어가는 종이가 화면 밖으로 나가도 스크롤이 생기지 않게 (책은 안 잘려요) */
+    min-height: 100vh; min-height: 100dvh;
+    gap: 18px;
+    padding-block: 28px;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+  header { text-align: center; }
+  h1 { font-family: var(--title); font-size: 1.9rem; font-weight: 700; margin: 0 0 6px; letter-spacing: .04em; text-wrap: balance; }
+  .author { font-size: .85rem; color: var(--sub); margin: 0; letter-spacing: .08em; }
+
+  /* 책이 화면 높이 안에 들어오도록 폭을 제한하고, 넘기는 동안 튀어나오는 부분은 잘라서 화면이 흔들리지 않게 */
+  .stage { width: 100%; max-width: min(1800px, calc((100dvh - 230px) * 2.2)); overflow: visible; }
+  #book { margin: 0 auto; }
+
+  .page { background: transparent; overflow: hidden; }
+  .page img { width: 100%; height: 100%; object-fit: cover; display: block; user-select: none; -webkit-user-drag: none; }
+  /* 펼침면 가운데 1px 틈 메우기: 왼쪽 쪽 그림을 오른쪽으로 살짝 겹치게 */
+  .page.--left:not(.cover) { overflow: visible; }
+  .page.--left:not(.cover) img { width: calc(100% + 2px); max-width: none; }
+  .page.--left:not(.cover) .fx { right: -2px; }       /* 겹친 2px에도 접힘 그늘을 같이 입혀서 밝은 줄이 안 생기게 */
+  .page .fx { position: absolute; inset: 0; pointer-events: none; }
+
+  /* 내지 (아르떼 울트라화이트 160g): 무광 + 잔잔한 종이 결, 가운데 접힘 그늘 */
+  :root {
+    --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85 .55' numOctaves='3' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35  0 0 0 0 .33  0 0 0 0 .3  0 0 0 -1.6 1.05'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    --fleck: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='turbulence' baseFrequency='.035 .12' numOctaves='2' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 1.4 -.55'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E");
+  }
+  .page:not(.cover) .fx::before { content: ""; position: absolute; inset: 0; background-image: var(--grain); background-size: 220px 220px; opacity: .1; }
+  .page:not(.cover) .fx::after { content: ""; position: absolute; inset: 0; }
+  .p-left  .fx::after { background: linear-gradient(to left,  rgba(0,0,0,.20) 0, rgba(0,0,0,.06) 4%, transparent 12%); }
+  .p-right .fx::after { background: linear-gradient(to right, rgba(0,0,0,.18) 0, rgba(0,0,0,.05) 4%, transparent 12%); }
+
+  /* 표지 (벨벳 코팅): 빛 반사 없이 부드럽게 빛을 머금는 느낌 + 책등 쪽 홈 */
+  .cover .fx { background: radial-gradient(120% 110% at 55% 45%, rgba(0,0,0,0) 55%, rgba(0,0,0,.14) 100%); }
+  .cover .fx::after { content: ""; position: absolute; inset: 0; background-image: var(--grain); background-size: 220px 220px; opacity: .07; }
+  .cover .fx::before { content: ""; position: absolute; top: 0; bottom: 0; width: 5%; }
+  .cover-front .fx::before { left: 0;  background: linear-gradient(to right, rgba(0,0,0,.30) 0, rgba(0,0,0,.10) 22%, rgba(255,255,255,.10) 40%, rgba(0,0,0,.14) 60%, transparent 100%); }
+  .cover-back  .fx::before { right: 0; background: linear-gradient(to left,  rgba(0,0,0,.30) 0, rgba(0,0,0,.10) 22%, rgba(255,255,255,.10) 40%, rgba(0,0,0,.14) 60%, transparent 100%); }
+
+  /* 넘어가는 종이의 그림자를 번지게 해서 유광 띠 대신 무광 종이처럼 */
+  .stf__innerShadow, .stf__hardInnerShadow { filter: blur(10px); opacity: .7; }
+
+  /* 임시 표지 (진짜 표지가 생기면 pages/cover-front.jpg 로 바뀌어요) */
+  .tmp-cover {
+    width: 100%; height: 100%;
+    background: var(--cover) center / cover no-repeat;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 6%; color: var(--cover-ink); text-align: center;
+  }
+  .tmp-cover .label {
+    background: rgba(255, 255, 255, .88);
+    padding: 7% 9%;
+    display: flex; flex-direction: column; align-items: center; gap: .5em;
+  }
+  .tmp-cover .t { font-family: var(--title); font-size: clamp(.9rem, 2.6vw, 1.9rem); font-weight: 600; letter-spacing: .25em; }
+  .tmp-cover .a { font-size: clamp(.55rem, 1.2vw, .9rem); letter-spacing: .1em; }
+
+  nav { display: flex; align-items: center; gap: 16px; }
+  nav button {
+    border: none; background: var(--btn); color: var(--ink);
+    width: 44px; height: 44px; border-radius: 50%;
+    font-size: 1.3rem; line-height: 1; cursor: pointer;
+    box-shadow: 0 1px 4px var(--shadow);
+  }
+  nav button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  nav button:disabled { opacity: .35; cursor: default; }
+  #counter { font-size: .85rem; color: var(--sub); min-width: 80px; text-align: center; font-variant-numeric: tabular-nums; }
+  .hint { font-size: .8rem; color: var(--sub); margin: 0; text-align: center; }
+  .rotate { display: none; }
+  @media (orientation: portrait) and (max-width: 700px) { .rotate { display: block; } }
+
+  /* 휴대폰 가로: 제목·안내를 숨기고 책을 화면 높이에 꽉 차게, 넘김 버튼은 양옆에 */
+  @media (orientation: landscape) and (max-height: 500px) {
+    body { padding-block: 6px; gap: 0; justify-content: center; min-height: 100dvh; }
+    header, .hint { display: none; }
+    .stage { max-width: calc((100dvh - 12px) * 2.2); }
+    nav { position: fixed; inset: 0 auto 0 0; width: 100%; pointer-events: none; justify-content: space-between;
+          padding-left: max(8px, env(safe-area-inset-left, 0px)); padding-right: max(8px, env(safe-area-inset-right, 0px)); }
+    nav button { pointer-events: auto; width: 40px; height: 40px; opacity: .85; }
+    #counter { display: none; }
+  }
+
+  /* ── 인터랙션 ── */
+  #fs {
+    position: fixed; top: max(14px, env(safe-area-inset-top, 0px)); right: max(16px, env(safe-area-inset-right, 0px)); z-index: 5;
+    font: inherit; font-size: .78rem; letter-spacing: .1em; color: var(--sub);
+    background: none; border: 1px solid transparent; padding: .4em .8em; cursor: pointer; transition: color .2s, border-color .2s, opacity .4s;
+  }
+  #fs:hover { color: var(--ink); border-color: rgba(38,42,41,.3); }
+  :fullscreen #fs { opacity: 0; }
+  :fullscreen #fs:hover { opacity: 1; }
+  html, body, #book, .stf__item, button, #rub, #thread { cursor: none !important; }
+  #cursor { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 50; pointer-events: none; }
+  #cursor.force { display: block !important; }
+  @media (hover: none) { #cursor:not(.force) { display: none; } html, body, #book, .stf__item, button, #rub, #thread { cursor: auto !important; } }
+  #bg { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+  header, .stage, nav, .hint { position: relative; z-index: 1; }
+  .stage { position: relative; }
+  .layer { position: absolute; pointer-events: none; z-index: 2; }   /* 책(z-index 1) 위에 오도록 */
+  .layer.on { pointer-events: auto; }
+
+  .hintring { position: absolute; left: 50%; bottom: 7%; transform: translateX(-50%); padding: 2.4em 2.4em;
+    opacity: 0; transition: opacity .6s; pointer-events: none; white-space: nowrap; }
+  .hintring.show { opacity: 1; }
+  .hintring canvas { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: calc(100% + 24px); height: calc(100% + 18px); }
+  .hintring span { position: relative; font-size: .85rem; letter-spacing: .1em; color: #fff; text-shadow: 0 0 6px rgba(0,0,0,.55), 0 0 2px rgba(0,0,0,.6); }
+  .toast {
+    position: absolute; left: 50%; bottom: 7%; transform: translate(-50%, 8px);
+    background: rgba(255,255,255,.86); color: #2b2f2e; font-size: .78rem; letter-spacing: .08em;
+    padding: .45em .9em; border-radius: 2px; white-space: nowrap; opacity: 0;
+    transition: opacity .5s, transform .5s; pointer-events: none;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  /* 2. 흑백 속 찢어진 창으로 보이는 색 → 누르면 번짐 */
+  #knotLayer { z-index: 2; }
+  #editTag { position: fixed; left: 16px; bottom: 16px; z-index: 60; font: 12px/1.5 ui-monospace, Menlo, monospace; background: rgba(255,255,255,.92);
+             color: #222; padding: .5em .8em; border: 1px solid rgba(0,0,0,.2); white-space: pre; display: none; }
+  #editTag.on { display: block; }
+  #rub { touch-action: none; cursor: pointer; transition: opacity .9s ease; }
+  #rub.done { opacity: 0; }
+  #rub canvas { width: 100%; height: 100%; display: block; }
+
+  /* 3. 끝에 남는 실 한 가닥 */
+  #thread canvas { width: 100%; height: 100%; display: block; }
+  #thread { transition: opacity .25s ease; opacity: 0; }          /* 사라질 때는 빠르게 */
+  #thread.show { opacity: 1; transition-duration: 1.4s; }         /* 나타날 때는 천천히 */
+  #again {
+    position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    font: inherit; font-size: .95rem; letter-spacing: .14em; color: #2b2a26;
+    background: transparent; border: 0; border-radius: 0;
+    padding: 1.4em 2em; cursor: pointer; transition: background .3s, transform .4s cubic-bezier(.3,.7,.3,1);
+  }
+  #again:hover { background: transparent; transform: translate(-50%, -50%) scale(1.03); }
+  #again:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+  @media (prefers-reduced-motion: reduce) {
+    #rub, #thread { transition-duration: .01s !important; }
+  }
+
+  /* 여백 채우기: 종이 결 · 책이 놓인 그림자 · 귀퉁이 연필 소품 */
+  #paper { position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background: #f1f0ee url("pages/paper-bg.jpg") center / cover no-repeat; }      /* 실제 종이를 스캔한 배경 */
+  /* 책이 종이 위에 놓인 느낌: 넓게 퍼진 그림자 + 바닥에 닿은 진한 그림자 + 아래로 겹겹이 보이는 책장 두께 */
+  .bshadow { position: absolute; z-index: 0; pointer-events: none; opacity: 0; transition: opacity .35s ease; }
+  .bshadow.on { transition-duration: .9s; }
+  .bshadow.on { opacity: 1; }
+  /* 그림자는 책 바깥쪽에만 생기게(box-shadow) 해서, 종이가 넘어가며 빈 자리가 생겨도 회색 판이 보이지 않아요 */
+  .bshadow .stack { position: absolute; inset: 0; border-radius: 1px; background: transparent; }
+  .bshadow { box-shadow: 0 14px 44px rgba(48,46,40,.22), 0 3px 8px rgba(38,36,32,.30); }
+  .bshadow[data-part="spread"] .stack { box-shadow:
+      -1px 1px 0 #faf8f2, 1px 1px 0 #faf8f2, -2px 2px 0 #d9d4c8, 2px 2px 0 #d9d4c8,
+      -3px 3px 0 #f6f3ec, 3px 3px 0 #f6f3ec, -4px 4px 0 #d3cec2, 4px 4px 0 #d3cec2,
+      -5px 5px 0 #f2efe7, 5px 5px 0 #f2efe7, -6px 6px 0 #c8c2b5, 6px 6px 0 #c8c2b5; }
+  .bshadow[data-part="right"] .stack { box-shadow: 1px 1px 0 #faf8f2, 2px 2px 0 #d9d4c8, 3px 3px 0 #f6f3ec, 4px 4px 0 #d3cec2, 5px 5px 0 #f2efe7, 6px 6px 0 #c8c2b5; }
+  .bshadow[data-part="left"] .stack { box-shadow: -1px 1px 0 #faf8f2, -2px 2px 0 #d9d4c8, -3px 3px 0 #f6f3ec, -4px 4px 0 #d3cec2, -5px 5px 0 #f2efe7, -6px 6px 0 #c8c2b5; }
+  /* 종이가 바깥쪽으로 살짝 휘어 올라온 빛 */
+  .p-left:not(.cover) .fx  { background: linear-gradient(to right, rgba(0,0,0,.10) 0, rgba(255,255,255,.07) 1.6%, rgba(255,255,255,0) 6%); }
+  .p-right:not(.cover) .fx { background: linear-gradient(to left,  rgba(0,0,0,.10) 0, rgba(255,255,255,.07) 1.6%, rgba(255,255,255,0) 6%); }
+  #book { position: relative; z-index: 1; }
+</style>
+
+<div id="paper" aria-hidden="true"></div>
+<canvas id="bg" aria-hidden="true"></canvas>
+<canvas id="cursor" aria-hidden="true"></canvas>
+<div id="editTag"></div>
+<button id="fs" type="button" aria-label="전체 화면">전체 화면</button>
+<header>
+  <h1>매듭 먹는 새</h1>
+  <p class="author">글·그림 오지은</p>
+</header>
+
+<div class="stage"><div class="bshadow" data-part="right" aria-hidden="true"><div class="stack"></div></div><div class="bshadow" data-part="spread" aria-hidden="true"><div class="stack"></div></div><div class="bshadow" data-part="left" aria-hidden="true"><div class="stack"></div></div><div id="book"></div>
+  <canvas id="knotLayer" class="layer" hidden></canvas>
+  <div id="rub" class="layer" hidden><canvas></canvas><div class="hintring" id="rubTip"><canvas></canvas><span>마우스를 움직여 보고, 눌러서 색을 펼쳐 보세요</span></div></div>
+  <div id="thread" class="layer" hidden><canvas></canvas><button id="again" type="button">처음부터 다시 보기</button></div>
+</div>
+
+<nav>
+  <button id="prev" aria-label="이전 장">‹</button>
+  <span id="counter"></span>
+  <button id="next" aria-label="다음 장">›</button>
+</nav>
+<p class="hint">페이지 모서리를 끌거나 화살표를 눌러 넘겨 보세요</p>
+<p class="hint rotate">휴대폰을 가로로 돌리면 더 크게 볼 수 있어요</p>
+
+<script src="page-flip.browser.js"></script>
+<script>
+  /* ── 설정: 내지 장수 (pages/01.jpg ~ 38.jpg) ── */
+  const TOTAL_PAGES = 38;
+
+  const book = document.getElementById("book");
+
+  function coverPage(front) {
+    const page = document.createElement("div");
+    page.className = "page cover " + (front ? "cover-front" : "cover-back");
+    page.dataset.density = "hard";            // 표지는 하드커버처럼 딱딱하게
+    const img = new Image();
+    img.src = "pages/" + (front ? "cover-front.jpg" : "cover-back.jpg");
+    img.alt = front ? "앞표지" : "뒤표지";
+    img.onerror = () => {                     // 표지 파일이 없으면 임시 표지
+      const c = document.createElement("div");
+      c.className = "tmp-cover";
+      c.style.backgroundImage = "url(pages/" + (front ? "37" : "38") + ".jpg)";
+      if (front) c.innerHTML = '<div class="label"><span class="t">매듭 먹는 새</span><span class="a">글·그림 오지은</span></div>';
+      img.replaceWith(c);
+    };
+    page.appendChild(img);
+    page.insertAdjacentHTML("beforeend", '<div class="fx"></div>');
+    return page;
+  }
+
+  book.appendChild(coverPage(true));
+  for (let i = 1; i <= TOTAL_PAGES; i++) {
+    const page = document.createElement("div");
+    page.className = "page " + (i % 2 ? "p-left" : "p-right");
+    const img = new Image();
+    img.src = "pages/" + String(i).padStart(2, "0") + ".jpg";
+    img.alt = i + "쪽";
+    page.appendChild(img);
+    page.insertAdjacentHTML("beforeend", '<div class="fx"></div>');
+    book.appendChild(page);
+  }
+  book.appendChild(coverPage(false));
+
+  // 판형 260×236mm 비율 (한 쪽 기준)
+  const pageFlip = new St.PageFlip(book, {
+    width: 520, height: 472,
+    size: "stretch",
+    minWidth: 20, maxWidth: 1040,
+    minHeight: 18, maxHeight: 944,
+    showCover: true,
+    maxShadowOpacity: 0.3,
+    mobileScrollSupport: false,
+    usePortrait: false                        // 항상 펼침면(두 쪽)으로
+  });
+  pageFlip.loadFromHTML(document.querySelectorAll(".page"));
+
+  const prev = document.getElementById("prev");
+  const next = document.getElementById("next");
+  const counter = document.getElementById("counter");
+  function update() {
+    const i = pageFlip.getCurrentPageIndex();
+    const last = pageFlip.getPageCount() - 1;
+    prev.disabled = i === 0;
+    next.disabled = i >= last;
+    counter.textContent = i === 0 ? "표지" : i >= last ? "끝" : i + "–" + Math.min(i + 1, TOTAL_PAGES) + " / " + TOTAL_PAGES;
+  }
+  prev.onclick = () => pageFlip.flipPrev();
+  next.onclick = () => pageFlip.flipNext();
+  document.addEventListener("keydown", e => {
+    if (e.key === "ArrowLeft") pageFlip.flipPrev();
+    if (e.key === "ArrowRight") pageFlip.flipNext();
+  });
+  pageFlip.on("flip", update);
+  update();
+
+  /* ── 인터랙션 ── */
+  const stage = document.querySelector(".stage");
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function bookRect() {           // stage 기준 책 위치
+    const s = stage.getBoundingClientRect(), b = book.getBoundingClientRect();
+    return { x: b.left - s.left, y: b.top - s.top, w: b.width, h: b.height };
+  }
+  function place(el, part) {      // part: "right" | "left" | "spread"
+    const r = bookRect(), half = r.w / 2;
+    const x = part === "right" ? r.x + half : r.x, w = part === "spread" ? r.w : half;
+    Object.assign(el.style, { left: x + "px", top: r.y + "px", width: w + "px", height: r.h + "px" });
+  }
+
+  /* 연필로 휘휘 감은 고리 (마지막 장 버튼과 안내 문구에 같이 써요) */
+  function makeLoops() {
+    return [0, 1, 2].map(i => ({ a0: Math.random() * 6.28, over: .35 + Math.random() * .5,
+      rx: 1 + i * .05 + Math.random() * .04, ry: 1 + i * .06 + Math.random() * .05,
+      tilt: (Math.random() - .5) * .14, drift: .9 + Math.random() * .6, ph: Math.random() * 6.28, w: [.8, 1.15, .7][i] }));
+  }
+  /* 연필 결: 선 위를 종이 결처럼 군데군데 깎아 내는 무늬 */
+  const toothCanvas = (() => { const n = document.createElement("canvas"); n.width = n.height = 128; const x = n.getContext("2d"), d = x.createImageData(128, 128);
+    for (let i = 0; i < d.data.length; i += 4) { const r = Math.random(); d.data[i + 3] = r < .4 ? 0 : r < .78 ? 80 : 165; } x.putImageData(d, 0, 0); return n; })();
+  function applyTooth(ctx, W, H) {
+    const pat = ctx.__tooth || (ctx.__tooth = ctx.createPattern(toothCanvas, "repeat"));
+    ctx.save(); ctx.globalCompositeOperation = "destination-out"; ctx.fillStyle = pat; ctx.fillRect(0, 0, W, H); ctx.restore();
+  }
+  function drawLoops(ctx, loops, cx, cy, rx, ry, t, grow, color, lw, extra = 0) {   // 연필로 휘휘 감은 고리: 누르는 힘이 계속 달라져요
+    const m = color.match(/rgba?\(([^)]+)\)/), parts = m ? m[1].split(",").map(Number) : [20, 20, 20, .88];
+    const rgb = parts.slice(0, 3).join(","), A = parts[3] ?? 1;
+    ctx.lineCap = "round"; ctx.lineJoin = "round";
+    loops.forEach((L, li) => {
+      const total = Math.PI * 2 + L.over, steps = 160, end = total * grow, spin = t * .05 * L.drift * (1 + extra * 2.5);
+      let px = null, py = null;
+      for (let i = 0; i <= steps; i++) {
+        const u = i / steps * end, a = L.a0 + u + spin;
+        const wob = 1 + .035 * Math.sin(3 * a + t * .9 * L.drift + L.ph) + .02 * Math.sin(5 * a - t * 1.3 + L.ph);
+        const sp = 1 + (u / total - .5) * .07, tight = 1 - extra * .06;
+        let x = Math.cos(a) * rx * L.rx * wob * sp * tight, y = Math.sin(a) * ry * L.ry * wob * sp * tight;
+        const c = Math.cos(L.tilt), s2 = Math.sin(L.tilt); [x, y] = [x * c - y * s2, x * s2 + y * c];
+        x += cx; y += cy;
+        if (px !== null) {
+          const q = i / steps, press = .55 + .45 * Math.sin(q * 9 + L.ph * 3) * Math.sin(q * 3.7 + li) ;   // 힘을 줬다 뺐다
+          const fade = Math.min(1, q * 6, (1 - q) * 6 + .25);                                             // 시작·끝은 가늘게
+          ctx.strokeStyle = `rgba(${rgb},${(A * (.45 + .55 * press) * fade).toFixed(3)})`;
+          ctx.lineWidth = L.w * lw * (.7 + .7 * press) * (.5 + .5 * fade);
+          ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(x, y); ctx.stroke();
+        }
+        px = x; py = y;
+      }
+    });
+  }
+  (() => {                                         // 31쪽 안내 문구를 감싸는 흰 연필 고리
+    const box = document.getElementById("rubTip"), c = box.querySelector("canvas"), x = c.getContext("2d");
+    const loops = makeLoops(); let shownAt = 0;
+    (function tick(now) {
+      if (box.classList.contains("show")) {
+        if (!shownAt) shownAt = now;
+        const dpr = Math.min(devicePixelRatio || 1, 2), W = c.clientWidth * dpr, H = c.clientHeight * dpr;
+        if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
+        x.clearRect(0, 0, W, H);
+        const g = Math.min(1, (now - shownAt) / 1200);
+        drawLoops(x, loops, W / 2, H / 2, W * .45, H * .4, now / 1000, 1 - Math.pow(1 - g, 3), "rgba(255,255,255,.95)", dpr * 1.5); applyTooth(x, W, H);
+      } else shownAt = 0;
+      requestAnimationFrame(tick);
+    })(0);
+  })();
+
+  /* 2. 색이 터지는 장면(31–32쪽): 흑백 장면 위로 찢은 종이 창이 마우스를 따라다니며 색을 보여 주고, 누르면 번져 나가요 */
+  const REVEAL_AT = 31;
+  const rub = document.getElementById("rub"), rc = rub.querySelector("canvas"), rx = rc.getContext("2d");
+  const rubTip = document.getElementById("rubTip");
+  const pageImgs = [...book.querySelectorAll(".page img")];        // 0번이 앞표지
+  const colorSrc = n => "pages/" + n + ".jpg", graySrc = n => "pages/" + n + "-gray.jpg";
+  [REVEAL_AT, REVEAL_AT + 1].forEach(n => pageImgs[n].src = graySrc(n));   // 넘기는 중에도 흑백으로 보이게
+  let revealed = false, growing = false, active = false, colA = null, colB = null, shape = null;
+  let W = 0, H = 0, scale = 1, cur = null, tgt = null, raf = 0;
+  function loadImg(src) { return new Promise(r => { const i = new Image(); i.onload = () => r(i); i.src = src; }); }
+  const ready = Promise.all([loadImg(colorSrc(REVEAL_AT)), loadImg(colorSrc(REVEAL_AT + 1))]).then(([a, b]) => { colA = a; colB = b; });
+  function makeShape() {                       // 찢은 종이 모양: 큰 굴곡 + 잘게 뜯긴 가장자리
+    const n = 140, ph = [Math.random()*6, Math.random()*6, Math.random()*6];
+    return Array.from({ length: n }, (_, i) => {
+      const t = i / n * Math.PI * 2;
+      return { t, r: 1 + .16*Math.sin(2*t + ph[0]) + .1*Math.sin(3*t + ph[1]) + .06*Math.sin(5*t + ph[2]),
+               j: (Math.random() - .5) * .045, k: (Math.random() - .5) * .05 };
+    });
+  }
+  let clock = 0, vel = { x: 0, y: 0 }, spd = 0, dir = 0;
+  function shapePts(cx, cy, R, grow, key) {
+    const out = [], st = Math.min(.45, spd / R * 2.2);
+    shape.forEach(p => {
+      const t = p.t, wob = .07*Math.sin(2*t + clock*1.3) + .05*Math.sin(3*t - clock*1.7) + .03*Math.sin(5*t + clock*2.4);
+      const c = Math.cos(t - dir), stretch = 1 + st * (c < 0 ? c*c*1.3 : c*c*.35), r = R * ((p.r + wob) * stretch * grow + p[key]);
+      out.push([cx + Math.cos(t) * r, cy + Math.sin(t) * r * .92]);
+    });
+    return out;
+  }
+  let paperPat = null; (() => { const im = new Image(); im.onload = () => paperPat = rx.createPattern(im, "repeat"); im.src = "pages/paper-bg.jpg"; })();
+  function pencilOutline(pts, w) {                 // 연필 외곽선: 두 번 겹쳐 긋고 누르는 힘을 바꿔요
+    rx.lineCap = "round";
+    [[0, 1], [1, .45]].forEach(([pass, k]) => {
+      for (let i = 0; i < pts.length; i++) {
+        const a = pts[i], b = pts[(i + 1) % pts.length], press = .5 + .5 * Math.sin(i * .37 + pass * 2 + clock * .3) * Math.sin(i * .11);
+        const off = pass ? Math.sin(i * 1.7) * w * .8 : 0;
+        rx.strokeStyle = `rgba(30,28,26,${((.45 + .45 * press) * k).toFixed(3)})`; rx.lineWidth = w * (.6 + .9 * press);
+        rx.beginPath(); rx.moveTo(a[0] + off, a[1] - off); rx.lineTo(b[0] + off, b[1] - off); rx.stroke();
+      }
+    });
+  }
+  function path(cx, cy, R, grow, key) {          // 물방울처럼 일렁이고, 움직이는 방향으로 늘어나요
+    rx.beginPath();
+    const st = Math.min(.45, spd / R * 2.2);
+    shape.forEach((p, i) => {
+      const t = p.t;
+      const wob = .07*Math.sin(2*t + clock*1.3) + .05*Math.sin(3*t - clock*1.7) + .03*Math.sin(5*t + clock*2.4);
+      const c = Math.cos(t - dir);
+      const stretch = 1 + st * (c < 0 ? c*c*1.3 : c*c*.35);          // 뒤쪽은 꼬리처럼 끌려와요
+      const r = R * ((p.r + wob) * stretch * grow + p[key]);
+      const x = cx + Math.cos(t) * r, y = cy + Math.sin(t) * r * .92;
+      i ? rx.lineTo(x, y) : rx.moveTo(x, y);
+    });
+    rx.closePath();
+  }
+  const baseR = () => Math.min(W, H) * .2;
+  function draw() {
+    const R = baseR(), { x: cx, y: cy } = cur;
+    rx.clearRect(0, 0, W, H);
+    rx.save(); rx.shadowColor = "rgba(0,0,0,.18)"; rx.shadowBlur = W * .005;     // 찢긴 종이 테두리: 실제 종이 질감
+    rx.fillStyle = paperPat || "#ecebe7"; path(cx, cy, R, scale + .07, "k"); rx.fill(); rx.restore();
+    rx.save(); path(cx, cy, R, scale, "j"); rx.clip();                            // 창 안쪽만 컬러
+    rx.drawImage(colA, 0, 0, W / 2, H); rx.drawImage(colB, W / 2, 0, W / 2, H); rx.restore();
+    pencilOutline(shapePts(cx, cy, R, scale + .012, "j"), Math.max(1.2, W * .0014));   // 연필 선
+    rx.save(); rx.beginPath();                                                   // 테두리·선에만 종이 결 (안쪽 컬러는 그대로)
+    [shapePts(cx, cy, R, scale + .09, "k"), shapePts(cx, cy, R, scale - .006, "j")].forEach(pts => { pts.forEach(([x, y], i) => i ? rx.lineTo(x, y) : rx.moveTo(x, y)); rx.closePath(); });
+    rx.clip("evenodd"); applyTooth(rx, W, H); rx.restore();
+  }
+  function loop() {                            // 마우스를 부드럽게 따라가기
+    if (!active) return;
+    clock += reduce ? 0 : .016;
+    if (!growing) {                              // 스프링처럼 살짝 출렁이며 따라오기
+      vel.x = (vel.x + (tgt.x - cur.x) * .045) * .82; vel.y = (vel.y + (tgt.y - cur.y) * .045) * .82;
+      cur.x += vel.x; cur.y += vel.y;
+    } else { vel.x *= .9; vel.y *= .9; }
+    const v = Math.hypot(vel.x, vel.y); spd += (v - spd) * .2;
+    if (v > .5) { let d = Math.atan2(vel.y, vel.x) - dir; d = Math.atan2(Math.sin(d), Math.cos(d)); dir += d * .25; }
+    draw(); raf = requestAnimationFrame(loop);
+  }
+  async function startReveal() {
+    if (revealed || active) return;
+    await ready;
+    place(rub, "spread"); rub.hidden = false; rub.classList.remove("done");
+    const dpr = Math.min(devicePixelRatio || 1, 2);
+    W = rc.width = Math.round(rub.clientWidth * dpr); H = rc.height = Math.round(rub.clientHeight * dpr);
+    if (!shape) shape = makeShape();
+    scale = 1; cur = { x: W * .3, y: H * .5 }; tgt = { ...cur };
+    active = true; rub.classList.add("on"); loop();
+    setTimeout(() => active && !growing && rubTip.classList.add("show"), 700);
+  }
+  function toCanvas(e) { const r = rc.getBoundingClientRect(), k = rc.width / r.width; return { x: (e.clientX - r.left) * k, y: (e.clientY - r.top) * k }; }
+  rub.addEventListener("pointermove", e => { if (!growing) tgt = toCanvas(e); });
+  rub.addEventListener("pointerdown", e => { if (!growing) { tgt = toCanvas(e); if (e.pointerType !== "mouse") cur = { ...tgt }; } });
+  rub.addEventListener("click", e => {
+    if (growing || revealed) return;
+    cur = toCanvas(e); growing = true; rubTip.classList.remove("show");
+    const far = Math.max(...[[0,0],[W,0],[0,H],[W,H]].map(([x, y]) => Math.hypot(x - cur.x, (y - cur.y) / .92)));
+    const end = far / (baseR() * .8) + .3, t0 = performance.now(), dur = reduce ? 1 : 2600;
+    (function step(now) {
+      const t = Math.min(1, (now - t0) / dur), ease = t < .5 ? 4*t*t*t : 1 - Math.pow(-2*t + 2, 3) / 2;
+      scale = 1 + (end - 1) * ease;
+      if (t < 1) requestAnimationFrame(step); else finishReveal();
+    })(performance.now());
+  });
+  function finishReveal() {
+    revealed = true; growing = false; bgState.color = 1; bgState.tension = 0; bgState.gather = 0;
+    [REVEAL_AT, REVEAL_AT + 1].forEach(n => pageImgs[n].src = colorSrc(n));
+    setTimeout(() => { rub.classList.add("done"); rub.classList.remove("on"); }, 120);
+    setTimeout(() => { active = false; rub.hidden = true; }, 1100);
+  }
+  function hideReveal() { if (!revealed && !growing) { active = false; cancelAnimationFrame(raf); rub.hidden = true; rub.classList.remove("on"); rubTip.classList.remove("show"); } }
+
+  /* 3. 뒤표지 옆: 연필로 휘휘 감은 선이 '처음부터 다시 보기'를 둘러싸고 천천히 일렁여요 */
+  const th = document.getElementById("thread"), tc = th.querySelector("canvas"), tx = tc.getContext("2d");
+  const again = document.getElementById("again");
+  let running = false, mouse = null, born = 0, hover = 0, hoverT = 0, loops = null;
+  function initThread() {
+    const dpr = Math.min(devicePixelRatio || 1, 2);
+    tc.width = th.clientWidth * dpr; tc.height = th.clientHeight * dpr;
+    loops = makeLoops(); born = performance.now();
+  }
+  function stepThread(now) {
+    if (!running) return;
+    const W = tc.width, H = tc.height, dpr = W / th.clientWidth;
+    const br = again.getBoundingClientRect(), tr = tc.getBoundingClientRect();
+    const cx = (br.left + br.width / 2 - tr.left) * dpr, cy = (br.top + br.height / 2 - tr.top) * dpr;
+    const bw = br.width * dpr / 2, bh = br.height * dpr / 2;
+    const grow = Math.min(1, (now - born) / 1400);
+    hover += ((hoverT ? 1 : 0) - hover) * .08;
+    tx.clearRect(0, 0, W, H);
+    drawLoops(tx, loops, cx, cy, bw * 1.32, bh * 3, now / 1000, 1 - Math.pow(1 - grow, 3), "rgba(28,27,26,.9)", dpr * 1.5, hover); applyTooth(tx, W, H);
+    requestAnimationFrame(stepThread);
+  }
+  th.addEventListener("pointermove", e => { const r = tc.getBoundingClientRect(), k = tc.width / r.width, m = { x: (e.clientX - r.left) * k, y: (e.clientY - r.top) * k };
+    mouse = mouse ? { x: mouse.x + (m.x - mouse.x) * .35, y: mouse.y + (m.y - mouse.y) * .35 } : m; });
+  th.addEventListener("pointerleave", () => mouse = null);
+  again.addEventListener("pointerenter", () => hoverT = 1);
+  again.addEventListener("pointerleave", () => hoverT = 0);
+  function showThread() {
+    if (!th.hidden && th.classList.contains("show")) return;
+    place(th, "right"); th.hidden = false; th.classList.add("on"); initThread();
+    requestAnimationFrame(() => th.classList.add("show"));
+    if (reduce) born = -1e9;
+    if (!running) { running = true; requestAnimationFrame(stepThread); }
+  }
+  function hideThread() { th.classList.remove("show", "on"); running = false; setTimeout(() => { if (!th.classList.contains("show")) th.hidden = true; }, 600); }
+
+  /* 끝에서 처음으로 */
+  document.getElementById("again").addEventListener("click", () => {
+    revealed = false; growing = false; shape = null;               // 색 펼치기도 다시 해 볼 수 있게
+    [REVEAL_AT, REVEAL_AT + 1].forEach(n => pageImgs[n].src = graySrc(n));
+    hideThread();
+    pageFlip.turnToPage(0); update(); sync();
+  });
+
+  /* 흑백 창·끝 장면 위에서 움직이는 마우스가 아래 책장까지 건드려 모서리가 들썩이지 않게 */
+  [rub, th].forEach(el => ["mousedown", "mousemove", "mouseup", "touchstart", "touchmove", "touchend"]
+    .forEach(type => el.addEventListener(type, e => e.stopPropagation(), { passive: true })));
+
+
+  /* 배경: 연필 실들이 이야기를 따라 변해요.
+     초반 — 가장자리에서 가운데로 모이며 팽팽해지고(마우스에 흔들려도 곧 다시 팽팽해져요),
+     중반 — 새가 매듭을 먹기 시작하면 느슨해지고 끝이 갈라지듯 풀려 나가요,
+     후반 — 색이 터진 뒤로는 유연하게 흐르고, 종이에 스미는 수채처럼 저채도 색이 아주 옅게 번져요. */
+  const BG_KEYS = [                     // [장면 번호, 모임, 팽팽함, 풀림, 색]  ← 숫자를 바꾸면 배경 흐름이 바뀌어요
+    [0,  .05, .10, .00, 0],
+    [5,  .25, .30, .00, 0],
+    [11, .60, .75, .00, 0],
+    [13, .55, .60, .20, 0],             // 새가 매듭을 먹기 시작
+    [17, .40, .35, .45, 0],
+    [22, .25, .20, .70, 0],
+    [30, .12, .08, .85, 0],
+    [31, .08, .04, .90, 0],             // 31–32쪽: 색을 펼치면 '색'이 1로
+    [33, .00, .00, 1.0, 1],
+    [39, .00, .00, 1.0, 1]
+  ];
+  const bgState = { gather: .05, tension: .1, loose: 0, color: 0, relax: 0 };
+  function bgTarget(i) {
+    let a = BG_KEYS[0], b = BG_KEYS[BG_KEYS.length - 1];
+    for (let k = 0; k < BG_KEYS.length - 1; k++) if (i >= BG_KEYS[k][0] && i <= BG_KEYS[k + 1][0]) { a = BG_KEYS[k]; b = BG_KEYS[k + 1]; break; }
+    const f = b[0] === a[0] ? 0 : (i - a[0]) / (b[0] - a[0]), L = (u, v) => u + (v - u) * f;
+    const v = [L(a[1], b[1]), L(a[2], b[2]), L(a[3], b[3]), L(a[4], b[4])];
+    if (i === REVEAL_AT || i === REVEAL_AT + 1) v[3] = revealed ? 1 : 0;
+    return v;
+  }
+  (() => {
+    const cv = document.getElementById("bg"), cx = cv.getContext("2d");
+    let W, H, dpr, lines = [], blots = [], m = null, pm = null, t = 0;
+    const cur = { gather: .05, tension: .1, loose: 0, color: 0 };
+    const N = 9, P = 90;
+    const MUTED = ["110,156,150", "168,172,120", "217,139,132", "214,200,168"];   // 탁한 청록, 연한 올리브, 코랄핑크, 크림
+    function build() {
+      dpr = Math.min(devicePixelRatio || 1, 2);
+      W = cv.width = innerWidth * dpr; H = cv.height = innerHeight * dpr;
+      lines = Array.from({ length: N }, (_, k) => ({
+        y: H * (.08 + .84 * k / (N - 1)) + (Math.random() - .5) * H * .04,
+        amp: H * (.008 + Math.random() * .012), f: .6 + Math.random() * .9, ph: Math.random() * 6.28,
+        sp: .15 + Math.random() * .25, pink: k === 3, w: (1.4 + Math.random() * .9) * dpr, tint: MUTED[k % 4],
+        fray: k % 2 === 0, fph: Math.random() * 6.28,
+        press: (() => { let v = .5, out = []; for (let i = 0; i < 90; i++) { v += (Math.random() - .5) * .25; v = Math.max(.1, Math.min(1, v)); out.push(v); } return out; })(),
+        jit: Array.from({ length: 90 }, () => (Math.random() - .5)),
+        pts: Array.from({ length: P }, () => ({ o: 0, v: 0 }))
+      }));
+      blots = Array.from({ length: 7 }, (_, k) => {            // 수채 얼룩: 가장자리 위주, 여러 겹의 불규칙한 번짐
+        const edge = k % 4, px = edge === 0 ? Math.random() * .25 : edge === 1 ? .75 + Math.random() * .25 : Math.random();
+        const py = edge >= 2 ? (edge === 2 ? Math.random() * .2 : .8 + Math.random() * .2) : Math.random();
+        return { px, py, r: .12 + Math.random() * .12, tint: MUTED[k % 4],
+          lobes: Array.from({ length: 6 }, () => ({ dx: (Math.random() - .5) * .9, dy: (Math.random() - .5) * .9, s: .4 + Math.random() * .6 })) };
+      });
+    }
+    const dark = () => false;   // 전시용은 늘 밝은 종이 배경
+    addEventListener("pointermove", e => { m = { x: e.clientX * dpr, y: e.clientY * dpr }; });
+    document.addEventListener("mouseleave", () => m = null);
+    function frame() {
+      t += reduce ? 0 : .016;
+      const ease = .045;                                    // 장을 넘기면 1~2초 안에 자연스럽게 바뀌어요
+      ["gather", "tension", "loose"].forEach(k => cur[k] += (bgState[k] - cur[k]) * ease);
+      cur.color += (bgState.color - cur.color) * .14;          // 색은 더 빠르게(약 0.5초) 번져요
+      bgState.relax *= .985;
+      const tension = Math.max(0, cur.tension - bgState.relax * .5), loose = Math.min(1, cur.loose + bgState.relax * .3);
+      cx.clearRect(0, 0, W, H);
+      if (cur.color > .01) {                                // 종이에 스미는 수채: 아주 옅게
+        blots.forEach((b, i) => {
+          const bx = W * b.px, by = H * b.py, R = Math.min(W, H) * b.r * (.9 + .1 * Math.sin(t * .1 + i));
+          b.lobes.forEach(l => {
+            const x = bx + l.dx * R, y = by + l.dy * R, r = R * l.s, g = cx.createRadialGradient(x, y, 0, x, y, r);
+            g.addColorStop(0, `rgba(${b.tint},${.07 * cur.color})`); g.addColorStop(.7, `rgba(${b.tint},${.035 * cur.color})`); g.addColorStop(1, `rgba(${b.tint},0)`);
+            cx.fillStyle = g; cx.beginPath(); cx.arc(x, y, r, 0, Math.PI * 2); cx.fill();
+          });
+        });
+      }
+      const dk = dark(), g = dk ? "232,236,233" : "30,32,31";
+      const vx = m && pm ? m.x - pm.x : 0, vy = m && pm ? m.y - pm.y : 0, speed = Math.min(60 * dpr, Math.hypot(vx, vy));
+      const mid = H / 2, squeeze = 1 - .42 * cur.gather;              // 가운데로 모여요
+      const k = .02 + .06 * tension, damp = .9 - .08 * tension;        // 팽팽할수록 빨리 제자리로
+      const ampMul = (1 - .55 * tension) * (1 + 1.1 * loose), spMul = 1 - .4 * loose;
+      lines.forEach((L, li) => {
+        const step = W / (P - 1), Ly = mid + (L.y - mid) * squeeze;
+        L.pts.forEach((p, i) => {
+          const x = i * step;
+          let base = Ly + Math.sin(i / P * Math.PI * 2 * L.f + t * L.sp * spMul + L.ph) * L.amp * ampMul;
+          if (!reduce && tension > .05) base += Math.sin(i * 1.9 + t * 7 + li) * .5 * dpr * tension;   // 팽팽한 실의 미세한 떨림
+          if (m && !reduce) {
+            const dx = x - m.x, dy = base + p.o - m.y, d = Math.hypot(dx, dy), R = 120 * dpr;
+            if (d < R) p.v += (dy >= 0 ? 1 : -1) * (1 - d / R) * (1.2 + speed * .06) * dpr;
+          }
+          p.v += -p.o * k; p.v *= damp; p.o += p.v;
+          p.y = base + p.o; p.x = x;
+        });
+        for (let i = 1; i < P - 1; i++) { const a = L.pts[i - 1], b = L.pts[i], c = L.pts[i + 1]; b.v += ((a.o + c.o) / 2 - b.o) * .08; }
+        const alpha = .3 + .08 * tension;
+        let col = `rgba(${g},${alpha})`;
+        if (L.pink) col = "rgba(214,60,104,.42)";
+        const stroke = (off, a2, w, pass = 0) => {          // 연필: 획마다 누르는 힘(굵기·진하기)이 조금씩 달라요
+          cx.lineCap = "round";
+          const base = off ? `rgba(${g},` : col.replace(/,[^,]*\)$/, ",");
+          const baseA = off ? a2 : parseFloat(col.match(/,([^,]*)\)$/)[1]);
+          for (let i = 1; i < P; i++) {
+            const a = L.pts[i - 1], b = L.pts[i], q = i / (P - 1);
+            const endW = Math.pow(Math.abs(q - .5) * 2, 2.2), wob = 1 + .4 * Math.sin(t * .4 + L.fph + q * 3);
+            const press = L.press[i] * (pass ? .7 : 1);
+            const jx = pass ? L.jit[i] * dpr * .9 : 0, jy = pass ? L.jit[(i * 7) % P] * dpr * .9 : 0;
+            cx.strokeStyle = base + (baseA * (.55 + .9 * press)).toFixed(3) + ")";
+            cx.lineWidth = w * (.6 + .8 * press);
+            cx.beginPath(); cx.moveTo(a.x + jx, a.y + off * endW * wob + jy); cx.lineTo(b.x + jx, b.y + off * endW * wob + jy); cx.stroke();
+          }
+        };
+        stroke(0, 0, L.w);
+        cx.strokeStyle = col; cx.globalAlpha = .45; cx.lineWidth = L.w * .5;   // 같은 자리를 한 번 더 긋듯 살짝 어긋나게 겹쳐요
+        cx.beginPath(); L.pts.forEach((p, i) => { const x = p.x + L.jit[i] * dpr, y = p.y + L.jit[(i * 7) % P] * dpr * 1.2; i ? cx.lineTo(x, y) : cx.moveTo(x, y); }); cx.stroke(); cx.globalAlpha = 1;
+        if (L.fray && loose > .05) { const o = loose * H * .018; stroke(o, .1 * loose, L.w * .6); stroke(-o * .7, .07 * loose, L.w * .5); }
+        if (cur.color > .02 && !L.pink) {                       // 색: 선에도 아주 옅게 스며요
+          cx.globalAlpha = cur.color * .35; cx.strokeStyle = `rgb(${L.tint})`; cx.lineWidth = L.w * 1.2;
+          cx.beginPath(); L.pts.forEach((p, i) => i ? cx.lineTo(p.x, p.y) : cx.moveTo(p.x, p.y)); cx.stroke(); cx.globalAlpha = 1;
+        }
+      });
+      if (tooth) {                                             // 종이 결에 흑연이 덜 묻은 듯 선을 군데군데 깎아 내요
+        cx.globalCompositeOperation = "destination-out"; cx.fillStyle = tooth; cx.fillRect(0, 0, W, H); cx.globalCompositeOperation = "source-over";
+      }
+      pm = m ? { ...m } : null;
+      requestAnimationFrame(frame);
+    }
+    let tooth = null;
+    (() => { const n = document.createElement("canvas"); n.width = n.height = 160; const x = n.getContext("2d"), d = x.createImageData(160, 160);
+      for (let i = 0; i < d.data.length; i += 4) { const r = Math.random(); d.data[i + 3] = r < .35 ? 0 : r < .7 ? 90 : 170; }
+      x.putImageData(d, 0, 0); tooth = cx.createPattern(n, "repeat"); })();
+    build(); addEventListener("resize", build); requestAnimationFrame(frame);
+  })();
+
+  /* 커서: 책 속 큰부리새가 분홍 실을 물고 날아다녀요 */
+  (() => {
+    const cv = document.getElementById("cursor"), c = cv.getContext("2d");
+    let dpr, W, H, x = -100, y = -100, tx = x, ty = y, vx = 0, vy = 0, face = 1, faceS = 1, tilt = 0, flap = 0, on = false, trail = [];
+    const P2 = d => new Path2D(d);
+    const body = P2("M-14 3 C-13 -7 -1 -11 7 -7 C12 -4 12 5 4 9 C-3 12 -11 9 -14 3 Z");
+    const tail = P2("M-13 4 L-24 10 L-21 6 L-25 3 L-13 0 Z");
+    const chest = P2("M5 -7 C11 -6 12 2 7 8 C3 5 2 -2 5 -7 Z");
+    const beak = P2("M8 -7 C15 -12 26 -9 30 0 C29 3 25 4 21 3 C16 3 12 3 9 2 C10 -1 9 -4 8 -7 Z");
+    const beakLine = P2("M10 0 C16 -1 23 0 29 1");
+    const wing = P2("M4 -3 C-2 -8 -11 -8 -18 -2 C-14 0 -9 1 -5 1 C-1 1 2 0 4 -1 Z");
+    function size() { dpr = Math.min(devicePixelRatio || 1, 2); W = cv.width = innerWidth * dpr; H = cv.height = innerHeight * dpr; }
+    let ctrl = null;                               // 매듭을 먹으러 갈 때는 커서 대신 연출이 새를 움직여요
+    window.birdCursor = {
+      take() { ctrl = { x: x / dpr, y: y / dpr, face, tilt: 0 }; cv.classList.add("force"); if (!on) { on = true; } return ctrl; },
+      release() { ctrl = null; cv.classList.remove("force"); },
+      pos() { return { x: x / dpr, y: y / dpr, face }; },
+      mouse() { return { x: tx / dpr, y: ty / dpr }; },
+      beak: { x: 36, y: 1.5 }                         // 부리 끝(새 중심 기준, 오른쪽을 볼 때, CSS px)
+    };
+    addEventListener("pointermove", e => { tx = e.clientX * dpr; ty = e.clientY * dpr; if (!on) { x = tx; y = ty; on = true; } });
+    document.addEventListener("mouseleave", () => { if (!ctrl) on = false; });
+    (function tick() {
+      c.clearRect(0, 0, W, H);
+      if (on) {
+        if (ctrl) {
+          const nx = ctrl.x * dpr, ny = ctrl.y * dpr; vx = nx - x; vy = ny - y; x = nx; y = ny; face = ctrl.face;
+        } else {
+          const nx = x + (tx - x) * .3, ny = y + (ty - y) * .3;
+          vx = nx - x; vy = ny - y; x = nx; y = ny;
+          if (Math.abs(vx) > .8) face = vx > 0 ? 1 : -1;
+        }
+        faceS += (face - faceS) * .25;
+        tilt += (Math.max(-.45, Math.min(.45, vy * .04 / dpr)) - tilt) * .15;
+        const sp = Math.hypot(vx, vy) / dpr;
+        flap += reduce ? 0 : .12 + Math.min(.35, sp * .03);
+        const s = 1.25 * dpr;
+        // 부리 끝 위치(화면 좌표)를 계산해서 실이 거기서 나오게
+        const bxL = 29 * s, byL = 1 * s, ct = Math.cos(tilt * faceS), st = Math.sin(tilt * faceS);
+        const bx = x + (bxL * faceS) * ct - byL * st, by = y + (bxL * faceS) * st + byL * ct;
+        c.save(); c.translate(x, y); c.rotate(tilt * faceS); c.scale(s * faceS, s);
+        c.fillStyle = "rgba(0,0,0,.12)"; c.beginPath(); c.ellipse(1, 15, 12, 2.2, 0, 0, Math.PI * 2); c.fill();
+        c.lineWidth = .7; c.strokeStyle = "#1b1c1c";
+        c.fillStyle = "#2b2d2c"; c.fill(tail); c.fill(body); c.stroke(body);
+        c.fillStyle = "#f1d23a"; c.fill(chest);
+        const g = c.createLinearGradient(8, 0, 30, 0); g.addColorStop(0, "#5ec6c4"); g.addColorStop(.55, "#7fd0b0"); g.addColorStop(1, "#ee6a4c");
+        c.fillStyle = g; c.fill(beak); c.stroke(beak);
+        c.strokeStyle = "rgba(27,28,28,.5)"; c.lineWidth = .5; c.stroke(beakLine);
+        c.fillStyle = "#151515"; c.beginPath(); c.arc(6.4, -3.4, 1.05, 0, 7); c.fill();
+        const sway = Math.sin(flap * .5) * 1.6;                        // 더듬이: 머리 위로 가늘게 휘어진 선
+        c.strokeStyle = "#1b1c1c"; c.lineWidth = .7; c.lineCap = "round";
+        c.beginPath(); c.moveTo(3, -8.5); c.bezierCurveTo(4 + sway * .3, -17, 13 + sway, -21, 20 + sway, -16); c.stroke();
+        c.save(); c.translate(3, -2); c.rotate((Math.sin(flap) * .5 + .5) * .55 - .08); c.scale(1, .8 + .35 * (Math.sin(flap) * .5 + .5)); c.translate(-3, 2);
+        c.fillStyle = "#3a3d3c"; c.fill(wing); c.strokeStyle = "#1b1c1c"; c.lineWidth = .6; c.stroke(wing); c.restore();
+        c.restore();
+      }
+      requestAnimationFrame(tick);
+    })();
+    size(); addEventListener("resize", size);
+  })();
+
+
+  /* ───────────── 설정값: 매듭과 식물 위치 ─────────────
+     page: 쪽 번호(1~38), x·y: 그 쪽 안에서의 위치(0=왼쪽/위, 1=오른쪽/아래)
+     키보드 E를 누르면 '위치 확인 모드'가 켜져서, 책을 클릭하면 그 자리의 page/x/y 값을 왼쪽 아래에 보여 줘요. */
+  const KNOT_SCENES = [
+    { spread: 13, knots: [                        // 13–14쪽 "매듭만 하나씩 골라 먹었어요"
+      { page: 13, x: .624, y: .519, color: "#45b9b1", size: .9 },
+      { page: 14, x: .293, y: .341, color: "#e5427a", size: .9 }
+    ] }
+  ];
+
+  /* 공통: 쪽 안의 좌표 → 화면 좌표 */
+  function pageToScreen(page, x, y) {
+    const r = book.getBoundingClientRect(), left = page % 2 === 1, w = r.width / 2;
+    return { x: r.left + (left ? 0 : w) + x * w, y: r.top + y * r.height };
+  }
+  function screenToPage(sx, sy) {
+    const r = book.getBoundingClientRect(), i = pageFlip.getCurrentPageIndex();
+    if (sx < r.left || sx > r.right || sy < r.top || sy > r.bottom) return null;
+    const left = sx < r.left + r.width / 2, page = left ? i : i + 1;
+    const w = r.width / 2;
+    return { page, x: (sx - r.left - (left ? 0 : w)) / w, y: (sy - r.top) / r.height };
+  }
+  const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  const easeOut = t => 1 - Math.pow(1 - t, 3);
+
+  /* ① 새가 매듭을 먹어요 */
+  const knotScene = (() => {
+    const cv = document.getElementById("knotLayer"), c = cv.getContext("2d");
+    const kOff = document.createElement("canvas"), kx = kOff.getContext("2d");      // 매듭 선만 따로 그려서 종이 결을 입혀요
+    const kTooth = (() => { const n = document.createElement("canvas"); n.width = n.height = 128; const x = n.getContext("2d"), d = x.createImageData(128, 128);
+      for (let i = 0; i < d.data.length; i += 4) { const r = Math.random(); d.data[i + 3] = r < .45 ? 0 : r < .8 ? 70 : 150; } x.putImageData(d, 0, 0); return kx.createPattern(n, "repeat"); })();
+    let scene = null, knots = [], busy = false, hoverK = null, raf = 0, dpr = 1, running = false;
+    function setup(sc) {
+      scene = sc;
+      knots = sc.knots.map(k => ({ ...k, u: 0, e: 0, tug: { x: 0, y: 0 }, state: "idle", beak: null, born: performance.now() }));
+    }
+    function screenPos(k) { const p = pageToScreen(k.page, k.x, k.y); return { x: p.x + k.tug.x, y: p.y + k.tug.y }; }
+    function knotSize(k) { return book.getBoundingClientRect().width / 2 * .03 * (k.size || 1); }
+    function hit(sx, sy) {
+      return knots.find(k => k.state === "idle" && Math.hypot(sx - screenPos(k).x, sy - screenPos(k).y) < knotSize(k) * 2.2);
+    }
+    /* 매듭 모양 (보내 주신 참고 이미지처럼 두 가닥이 엇갈려 묶인 매듭) — 단위 좌표, 가운데가 (0,0) */
+    const KNOT_SHAPE = (() => {
+      const bz = (p0, p1, p2, p3, n = 14) => Array.from({ length: n + 1 }, (_, i) => { const t = i / n, u = 1 - t;
+        return [u*u*u*p0[0] + 3*u*u*t*p1[0] + 3*u*t*t*p2[0] + t*t*t*p3[0], u*u*u*p0[1] + 3*u*u*t*p1[1] + 3*u*t*t*p2[1] + t*t*t*p3[1]]; });
+      const arc = (cx, cy, r, a0, a1, n = 18) => Array.from({ length: n + 1 }, (_, i) => { const a = (a0 + (a1 - a0) * i / n) * Math.PI / 180; return [cx + Math.cos(a) * r, cy + Math.sin(a) * r]; });
+      return [
+        [[-4, 0], [-2.45, 0]],                                    // 왼쪽 가닥 (C 아래로 들어가요)
+        [[-3.25, 1.6], [-2.4, .85]],                             // 왼쪽 아래 꼬리
+        arc(-1.25, -.02, .85, 52, 309),                          // 왼쪽 C 고리
+        bz([-1.15, -.18], [-.2, -1.35], [1.5, -1.25], [2.05, -.62]),   // 위로 넘어가는 긴 고리
+        [[1.95, -.3], [4.1, -.3]],                               // 오른쪽 가닥
+        bz([-.1, .45], [.55, 1.15], [1.35, 1.05], [1.45, .62]),        // 가운데 아래 고리
+        bz([.45, .02], [1.4, -.55], [2.3, .25], [2.85, 1.15])           // 오른쪽 아래로 빠지는 꼬리
+      ];
+    })();
+    function drawKnot(k, now) {
+      const r = cv.getBoundingClientRect(), p = screenPos(k), S = knotSize(k) * dpr * .55;
+      const cx = (p.x - r.left) * dpr, cy = (p.y - r.top) * dpr;
+      const breathe = k.state === "idle" && !reduce ? Math.sin(now / 1100 + k.x * 9) * .03 : 0;
+      const u = Math.min(1, Math.max(0, k.u + breathe)), e = k.e;
+      const bx = k.beak ? (k.beak.x - r.left) * dpr : cx, by = k.beak ? (k.beak.y - r.top) * dpr : cy;
+      const rot = k.rot ?? (k.rot = (k.x * 7 + k.y * 3) % 1 * .8 - .4), cr = Math.cos(rot), sr = Math.sin(rot);
+      const tf = now / 1000;
+      const segs = KNOT_SHAPE.map((seg, si) => {
+        // 느슨해지기: 가닥들이 가운데에서 바깥으로 벌어지고 살짝 출렁여요
+        let pts = seg.map(([x, y], i) => {
+          const d = Math.hypot(x, y) || 1, spread = u * .45;
+          return [x + x / d * spread * Math.min(1, d) + Math.sin(tf * 2 + i + si) * .06 * u, y + y / d * spread * Math.min(1, d) * 1.3];
+        });
+        // 먹히기: 바깥 끝부터 짧아지고 부리 쪽으로 끌려가요
+        if (e > 0) { const keep = Math.max(2, Math.round(pts.length * (1 - e * .95))); pts = Math.hypot(...pts[0]) > Math.hypot(...pts[pts.length - 1]) ? pts.slice(pts.length - keep) : pts.slice(0, keep); }
+        return pts.map(([x, y]) => {
+          const X = cx + (x * cr - y * sr) * S, Y = cy + (x * sr + y * cr) * S;
+          return [X + (bx - X) * e * .9, Y + (by - Y) * e * .9];
+        });
+      });
+      const alpha = 1 - Math.max(0, (e - .85) / .15);
+      if (k.state === "idle" || (k.state === "eating" && e < .5)) {   // 매듭 자리를 알려 주는 은은한 흰 빛 (천천히 숨 쉬듯)
+        const pulse = reduce ? .8 : .65 + .35 * Math.sin(now / 900 + k.x * 7);
+        const gR = S * 7.5, glow = c.createRadialGradient(cx, cy, 0, cx, cy, gR);
+        const ga = (k.state === "idle" ? 1 : 1 - e * 2) * pulse;
+        glow.addColorStop(0, `rgba(255,255,255,${.42 * ga})`); glow.addColorStop(.35, `rgba(255,255,255,${.2 * ga})`); glow.addColorStop(1, "rgba(255,255,255,0)");
+        c.fillStyle = glow; c.beginPath(); c.ellipse(cx, cy, gR, gR * .72, rot, 0, Math.PI * 2); c.fill();
+      }
+      // 연필로 그린 매듭: 색연필로 칠한 실 + 흑연 외곽선을 두세 번 겹쳐 긋고, 종이 결로 거칠게
+      const o = kx, seed = k.seed ?? (k.seed = Array.from({ length: 60 }, () => Math.random() - .5));
+      o.globalAlpha = alpha; o.lineCap = "round"; o.lineJoin = "round";
+      segs.forEach((pts, si) => {
+        const line = (jit, w, col) => {
+          o.strokeStyle = col; o.lineWidth = w; o.beginPath();
+          pts.forEach(([x, y], i) => { const j = seed[(i * 3 + si * 7) % 60] * jit, j2 = seed[(i * 5 + si * 11 + 13) % 60] * jit;
+            i ? o.lineTo(x + j, y + j2) : o.moveTo(x + j, y + j2); });
+          o.stroke();
+        };
+        line(S * .12, S * .74, "rgba(30,28,30,.55)");                       // 흑연 외곽선 1
+        line(S * .22, S * .62, "rgba(30,28,30,.25)");                       // 흑연 외곽선 2 (살짝 어긋나게)
+        line(S * .06, S * .5, k.color);                                     // 색연필 칠
+        line(S * .14, S * .26, "rgba(255,255,255,.28)");                    // 덜 칠해진 종이 결
+        line(S * .3, S * .06, "rgba(30,28,30,.4)");                         // 가운데 스치듯 지나간 연필선
+      });
+      o.globalAlpha = 1;
+      c.shadowBlur = 0;
+      if (k.beak && e < .98) { c.beginPath(); c.moveTo(cx, cy); c.lineTo(bx, by); c.strokeStyle = k.color; c.lineWidth = S * .4 * (1 - e * .5); c.stroke(); }
+      c.globalAlpha = 1;
+      if (hoverK === k && k.state === "idle") {
+        c.strokeStyle = "rgba(255,255,255,.75)"; c.lineWidth = dpr;
+        c.beginPath(); c.ellipse(cx, cy, S * 5, S * 2.6, rot - .1, .3, Math.PI * 2 + .1); c.stroke();
+      }
+    }
+    function loop(now) {
+      if (!running) return;
+      const W = cv.clientWidth * dpr, H = cv.clientHeight * dpr;
+      if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+      if (kOff.width !== W || kOff.height !== H) { kOff.width = W; kOff.height = H; }
+      c.clearRect(0, 0, W, H); kx.clearRect(0, 0, W, H);
+      knots.forEach(k => k.state !== "gone" && drawKnot(k, now));
+      if (kTooth) { kx.globalCompositeOperation = "destination-out"; kx.fillStyle = kTooth; kx.fillRect(0, 0, W, H); kx.globalCompositeOperation = "source-over"; }
+      if (knots.some(k => k.state === "idle")) { c.save(); c.shadowColor = "rgba(255,255,255,.65)"; c.shadowBlur = 10 * dpr; c.drawImage(kOff, 0, 0); c.restore(); }
+      else c.drawImage(kOff, 0, 0);
+      raf = requestAnimationFrame(loop);
+    }
+    function show() {
+      place(cv, "spread"); cv.hidden = false; dpr = Math.min(devicePixelRatio || 1, 2);
+      if (!running) { running = true; raf = requestAnimationFrame(loop); }
+    }
+    function hide() { running = false; cancelAnimationFrame(raf); cv.hidden = true; }
+    function sync(i) {
+      const sc = KNOT_SCENES.find(s => s.spread === i);
+      if (!sc) { if (scene) { scene = null; knots = []; } hide(); return; }
+      if (scene !== sc || busy === false && knots.every(k => k.state === "gone") === false && scene !== sc) setup(sc);
+      if (scene !== sc) setup(sc);
+      show();
+    }
+    function resetAll() { if (scene) setup(scene); }
+    function eat(k) {
+      if (busy || !window.birdCursor) return;
+      busy = true; k.state = "eating";
+      const bird = birdCursor.take(), start = { x: bird.x, y: bird.y };
+      const kp = screenPos(k), face = kp.x >= start.x ? 1 : -1;
+      const B = birdCursor.beak, perch = { x: kp.x - B.x * face, y: kp.y - B.y - 2 };
+      const T = reduce ? { fly: 1, peck: 1, swallow: 1, back: 1 } : { fly: 650, peck: 900, swallow: 650, back: 550 };
+      const t0 = performance.now(), base = { ...kp };
+      bird.face = face;
+      function arc(a, b, f, lift) {
+        const mx = (a.x + b.x) / 2, my = Math.min(a.y, b.y) - lift, g = 1 - f;
+        return { x: g * g * a.x + 2 * g * f * mx + f * f * b.x, y: g * g * a.y + 2 * g * f * my + f * f * b.y };
+      }
+      (function step(now) {
+        let t = now - t0;
+        const lift = Math.min(80, Math.hypot(perch.x - start.x, perch.y - start.y) * .25);
+        if (t < T.fly) {                                     // 부드러운 곡선으로 날아가기
+          const p = arc(start, perch, ease(t / T.fly), lift); bird.x = p.x; bird.y = p.y;
+          bird.face = face;
+        } else if ((t -= T.fly) < T.peck) {                  // 세 번 쪼고 당기기
+          const f = t / T.peck, n = f * 3, ph = n % 1, peck = Math.sin(Math.min(1, ph * 1.6) * Math.PI);
+          bird.x = perch.x + peck * 5 * face; bird.y = perch.y + peck * 2;
+          k.beak = { x: bird.x + B.x * face, y: bird.y + B.y };
+          k.u = Math.min(1, easeOut(f) * 1.1);
+          const tug = Math.floor(n) + easeOut(Math.min(1, ph * 1.4));
+          k.tug = { x: -face * tug * 1.4, y: tug * .4 };   // 부리로 당길 때마다 매듭이 조금씩 끌려와요
+        } else if ((t -= T.peck) < T.swallow) {              // 실이 부리로 빨려 들어가요
+          const f = ease(t / T.swallow);
+          bird.x = perch.x - f * 6 * face; bird.y = perch.y - f * 2;
+          k.beak = { x: bird.x + B.x * face, y: bird.y + B.y };
+          k.e = f; k.u = 1;
+          const tgt = k.beak, p0 = pageToScreen(k.page, k.x, k.y);
+          k.tug = { x: (tgt.x - p0.x) * f * .8, y: (tgt.y - p0.y) * f * .8 };
+        } else if ((t -= T.swallow) < T.back) {              // 원래 커서 자리로
+          if (k.state !== "gone") { k.state = "gone"; bgState.relax = 1; }
+          const back = birdCursor.mouse(), from = { x: perch.x - 6 * face, y: perch.y - 2 };
+          const p = arc(from, back, ease(t / T.back), 30); bird.x = p.x; bird.y = p.y;
+          bird.face = back.x >= from.x ? 1 : -1;
+        } else { birdCursor.release(); busy = false; return; }
+        requestAnimationFrame(step);
+      })(t0);
+    }
+    function onDown(e) {
+      if (!running || busy || editMode) return;
+      const pt = e.touches ? e.touches[0] : e, k = hit(pt.clientX, pt.clientY);
+      if (!k) return;
+      e.stopPropagation(); e.preventDefault();               // 책장이 넘어가지 않게
+      eat(k);
+    }
+    addEventListener("mousedown", onDown, true);
+    addEventListener("touchstart", onDown, { capture: true, passive: false });
+    addEventListener("pointermove", e => { if (running) hoverK = hit(e.clientX, e.clientY) || null; });
+    return { sync, hide: () => { if (!busy) hide(); }, reset: resetAll, isBusy: () => busy };
+  })();
+
+
+  /* 여백: 책 그림자 위치 + 장면에 맞는 귀퉁이 연필 소품 */
+  const shadows = [...document.querySelectorAll(".bshadow")];
+  let flipDir = 0;                               // 넘기는 방향(앞 +1 / 뒤 -1) — 표지·뒤표지로 넘어갈 때 그림자를 미리 바꿔요
+  next.addEventListener("click", () => flipDir = 1, true);
+  prev.addEventListener("click", () => flipDir = -1, true);
+  ["mousedown", "touchstart"].forEach(t => book.addEventListener(t, e => {
+    const pt = e.touches ? e.touches[0] : e, r = book.getBoundingClientRect(); flipDir = pt.clientX > r.left + r.width / 2 ? 1 : -1;
+  }, { capture: true, passive: true }));
+  pageFlip.on("changeState", e => {
+    if (e.data !== "flipping" || !flipDir) return;
+    const i = pageFlip.getCurrentPageIndex(), last = pageFlip.getPageCount() - 1;
+    const goingTo = flipDir > 0 ? (i === 0 ? 1 : i + 2) : (i <= 2 ? 0 : i - 2);
+    if (goingTo <= 0 || goingTo >= last) placeShadow(goingTo <= 0 ? 0 : last);
+  });
+  function placeShadow(forceIdx) {               // 표지·펼침면·뒤표지 그림자를 제자리에 두고, 서로 천천히 바뀌기만 해요
+    const i = forceIdx ?? pageFlip.getCurrentPageIndex(), last = pageFlip.getPageCount() - 1;
+    const want = i === 0 ? "right" : i >= last ? "left" : "spread";
+    shadows.forEach(el => { place(el, el.dataset.part); el.classList.toggle("on", el.dataset.part === want); });
+  }
+  addEventListener("resize", () => setTimeout(placeShadow, 50));
+
+
+  /* 위치 확인 모드 (E 키) */
+  let editMode = false;
+  const editTag = document.getElementById("editTag");
+  document.addEventListener("keydown", e => {
+    if (e.key !== "e" && e.key !== "E") return;
+    editMode = !editMode; editTag.classList.toggle("on", editMode);
+    editTag.textContent = editMode ? "위치 확인 모드: 책을 클릭하면 좌표가 여기 나와요 (E로 끄기)" : "";
+  });
+  addEventListener("mousedown", e => {
+    if (!editMode) return;
+    const p = screenToPage(e.clientX, e.clientY); if (!p) return;
+    e.stopPropagation(); e.preventDefault();
+    editTag.textContent = `page: ${p.page}, x: ${p.x.toFixed(3)}, y: ${p.y.toFixed(3)}`;
+  }, true);
+
+  /* 전시용: 전체 화면 (버튼 또는 F 키) */
+  const fsBtn = document.getElementById("fs");
+  function toggleFs() {
+    try {
+      if (document.fullscreenElement) document.exitFullscreen();
+      else document.documentElement.requestFullscreen().catch(() => {});
+    } catch (e) {}
+  }
+  fsBtn.addEventListener("click", toggleFs);
+  document.addEventListener("fullscreenchange", () => { fsBtn.textContent = document.fullscreenElement ? "전체 화면 끄기" : "전체 화면"; setTimeout(sync, 300); });
+  document.addEventListener("keydown", e => { if (e.key === "f" || e.key === "F") toggleFs(); });
+
+  /* 전시용: 2분 동안 아무도 만지지 않으면 처음(앞표지)으로 */
+  const IDLE_MS = 2 * 60 * 1000;
+  let idleTimer = 0;
+  function resetToStart() {
+    if (pageFlip.getCurrentPageIndex() === 0) return;
+    revealed = false; growing = false; shape = null;
+    [REVEAL_AT, REVEAL_AT + 1].forEach(n => pageImgs[n].src = graySrc(n));
+    hideReveal(); hideThread(); knotScene.reset();
+    pageFlip.turnToPage(0); update(); sync();
+  }
+  function poke() { clearTimeout(idleTimer); idleTimer = setTimeout(resetToStart, IDLE_MS); }
+  ["pointermove", "pointerdown", "keydown", "wheel", "touchstart"].forEach(t => addEventListener(t, poke, { passive: true }));
+  poke();
+
+  /* 장면에 따라 켜고 끄기 */
+  function sync() {
+    const i = pageFlip.getCurrentPageIndex(), last = pageFlip.getPageCount() - 1;
+    if (revealed && i !== REVEAL_AT && i !== REVEAL_AT + 1) {        // 다른 장으로 넘기면 다시 흑백으로
+      revealed = false; growing = false; shape = null; scale = 1;
+      [REVEAL_AT, REVEAL_AT + 1].forEach(n => pageImgs[n].src = graySrc(n));
+    }
+    [bgState.gather, bgState.tension, bgState.loose, bgState.color] = bgTarget(i);
+    knotScene.sync(i); placeShadow();
+    if (i === REVEAL_AT || i === REVEAL_AT + 1) startReveal(); else hideReveal();
+    if (i >= last) showThread(); else hideThread();
+  }
+  pageFlip.on("flip", () => { update(); sync(); });
+  pageFlip.on("changeState", e => { if (e.data === "flipping") { hideReveal(); hideThread(); knotScene.hide(); } });
+  addEventListener("resize", sync);
+  requestAnimationFrame(() => requestAnimationFrame(sync));
+</script>
+
+</body></html>
